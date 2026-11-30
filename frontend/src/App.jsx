@@ -5,6 +5,22 @@ const whatsappNumber = "254794933970";
 const pickupMtaaniAgentsUrl = "https://new.pickupmtaani.com/agents";
 const standardSizes = ["S", "M", "L", "XL"];
 const sizeLabels = { S: "Small", M: "Medium", L: "Large", XL: "Extra Large" };
+const dailyVerses = [
+  { text: "Be ye transformed by the renewing of your mind.", reference: "Romans 12:2" },
+  { text: "For we walk by faith, not by sight.", reference: "2 Corinthians 5:7" },
+  { text: "I can do all things through Christ which strengtheneth me.", reference: "Philippians 4:13" },
+  { text: "Be still, and know that I am God.", reference: "Psalm 46:10" },
+  { text: "Trust in the LORD with all thine heart.", reference: "Proverbs 3:5" },
+  { text: "They that wait upon the LORD shall renew their strength.", reference: "Isaiah 40:31" },
+  { text: "Let all your things be done with charity.", reference: "1 Corinthians 16:14" },
+];
+
+function getVerseForToday() {
+  const now = new Date();
+  const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  return dailyVerses[dayNumber % dailyVerses.length];
+}
+
 const previewProducts = [
   {
     id: 1,
@@ -147,6 +163,17 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [flippedProducts, setFlippedProducts] = useState({});
+  const [dailyVerse, setDailyVerse] = useState(getVerseForToday);
+
+  useEffect(() => {
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const timeoutId = window.setTimeout(
+      () => setDailyVerse(getVerseForToday()),
+      nextMidnight.getTime() - now.getTime() + 50,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [dailyVerse]);
 
   useEffect(() => {
     let active = true;
@@ -296,9 +323,9 @@ function App() {
 
         <div className="verse-strip" id="values">
           <span className="strip-star">✳</span>
-          <p>“Let all that you do be done in love.” <span>— 1 Corinthians 16:14</span></p>
+          <p>“{dailyVerse.text}” <span>— {dailyVerse.reference}</span></p>
           <span className="strip-star">✳</span>
-          <span className="strip-caption">A little reminder, every day</span>
+          <span className="strip-caption">Verse of the day · KJV</span>
         </div>
 
         <section className="collection section-shell" id="collection">
