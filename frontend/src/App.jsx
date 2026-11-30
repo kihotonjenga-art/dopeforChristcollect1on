@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 const categories = ["All", "Tees", "Hoodies", "Bottoms"];
 const whatsappNumber = "254794933970";
+const pickupMtaaniAgentsUrl = "https://new.pickupmtaani.com/agents";
 const standardSizes = ["S", "M", "L", "XL"];
 const sizeLabels = { S: "Small", M: "Medium", L: "Large", XL: "Extra Large" };
 const previewProducts = [
@@ -139,6 +140,7 @@ function App() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [cart, setCart] = useState({});
   const [selectedSizes, setSelectedSizes] = useState({});
+  const [pickupPoint, setPickupPoint] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [usingPreview, setUsingPreview] = useState(false);
@@ -230,12 +232,16 @@ function App() {
     const lines = cartItems.map((item) =>
       `${item.name} — Size: ${formatSize(item.size)} x${item.quantity} — KES ${(item.price * item.quantity).toLocaleString("en-KE")}`,
     );
+    const deliveryDetails = pickupPoint.trim()
+      ? [`Pickup Mtaani collection point: ${pickupPoint.trim()}`, "Delivery fee: To be confirmed"]
+      : ["Delivery details and fee: To be confirmed"];
     const message = [
       "Hello DopeForChrist Collection, I'd like to place this order:",
       "",
       ...lines,
       "",
-      `Total: KES ${cartTotal.toLocaleString("en-KE")}`,
+      ...deliveryDetails,
+      `Product subtotal: KES ${cartTotal.toLocaleString("en-KE")}`,
     ].join("\n");
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
   }
@@ -424,7 +430,20 @@ function App() {
                 </div>
                 <div className="cart-summary">
                   <div><span>Subtotal</span><strong>KES {cartTotal.toLocaleString("en-KE")}</strong></div>
-                  <p>Delivery details can be confirmed when you message us.</p>
+                  <p>Delivery charges are confirmed via WhatsApp for now.</p>
+                  <div className="cart-pickup-selection">
+                    <label htmlFor="pickup-mtaani-point">Pickup Mtaani collection point</label>
+                    <a href={pickupMtaaniAgentsUrl} target="_blank" rel="noopener noreferrer">
+                      Browse live pickup points ↗
+                    </a>
+                    <input
+                      id="pickup-mtaani-point"
+                      type="text"
+                      value={pickupPoint}
+                      onChange={(event) => setPickupPoint(event.target.value)}
+                      placeholder="Enter your preferred point"
+                    />
+                  </div>
                   <a className="button button-dark whatsapp-order" href={getWhatsAppOrderUrl()} target="_blank" rel="noreferrer">
                     Order via WhatsApp <Icon name="arrow" size={17} />
                   </a>

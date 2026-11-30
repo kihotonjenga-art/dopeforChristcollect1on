@@ -15,6 +15,10 @@ Choose a size (S, M, L, or XL) on a product card before adding it to the bag.
 The cart keeps separate entries for different sizes and includes each size in
 the WhatsApp order message.
 
+Customers can open Pick Up Mtaani's live agent directory from the cart and enter
+their preferred collection point. The point is included in the WhatsApp order;
+delivery charges are confirmed manually until API access is configured.
+
 ## Run locally
 
 Start the Django API in one terminal:

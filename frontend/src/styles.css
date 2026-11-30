@@ -162,6 +162,11 @@ button { cursor: pointer; }
 .cart-summary > div { display: flex; justify-content: space-between; font-size: 12px; }
 .cart-summary > div strong { font: 600 13px var(--display); }
 .cart-summary > p { margin: 10px 0 17px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.cart-pickup-selection { display: grid; gap: 8px; margin: 14px 0 18px; }
+.cart-pickup-selection label { font-size: 10px; font-weight: 600; }
+.cart-pickup-selection a { width: fit-content; color: var(--muted); font-size: 10px; text-decoration: underline; text-underline-offset: 3px; }
+.cart-pickup-selection input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 11px; }
+.cart-pickup-selection input:focus { outline: 1px solid var(--ink); outline-offset: 1px; }
 .whatsapp-order { width: 100%; justify-content: space-between; }
 .cart-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cart-empty > svg { color: var(--orange); }
