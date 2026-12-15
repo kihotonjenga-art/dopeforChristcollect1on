@@ -183,6 +183,7 @@ function App() {
   const [notice, setNotice] = useState("");
   const [flippedProducts, setFlippedProducts] = useState({});
   const [dailyVerse, setDailyVerse] = useState(getVerseForToday);
+  const [heroSpinPaused, setHeroSpinPaused] = useState(false);
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailImage, setDetailImage] = useState("");
 
@@ -376,9 +377,37 @@ function App() {
             <div className="hero-note"><span className="note-star">✳</span><span>Made for purpose.<br />Worn with conviction.</span></div>
           </div>
           <div className="hero-image-wrap">
-            <img className="hero-image" src="/products/milele-graphic-tee-front.jpeg" alt="DopeForChrist Milele graphic tee" width="896" height="1200" decoding="async" />
-            <div className="hero-image-tag"><span>THE NEW DROP</span><strong>WALK IN PURPOSE</strong></div>
-            <div className="hero-index">01 <span /> 04</div>
+            <div className="hero-spin-scene" role="img" aria-label="Milele graphic tee, rotating front and back views">
+              <div className={`hero-spin-shirt${heroSpinPaused ? " is-paused" : ""}`}>
+                <div className="hero-spin-face">
+                  <OptimizedProductImage
+                    className="hero-spin-image"
+                    src="/products/milele-graphic-tee-front.jpeg"
+                    alt=""
+                    loading="eager"
+                  />
+                </div>
+                <div className="hero-spin-face hero-spin-back" aria-hidden="true">
+                  <OptimizedProductImage
+                    className="hero-spin-image"
+                    src="/products/milele-graphic-tee-back.jpeg"
+                    alt=""
+                    loading="eager"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="hero-image-tag"><span>FRONT + BACK VIEWS</span><strong>MILELE GRAPHIC TEE</strong></div>
+            <button
+              className="hero-spin-toggle"
+              type="button"
+              aria-label={heroSpinPaused ? "Resume t-shirt rotation" : "Pause t-shirt rotation"}
+              aria-pressed={heroSpinPaused}
+              onClick={() => setHeroSpinPaused((paused) => !paused)}
+            >
+              {heroSpinPaused ? "Resume rotation" : "Pause rotation"}
+            </button>
+            <div className="hero-index">FRONT <span className="hero-index-rule" /> BACK</div>
           </div>
           <div className="hero-side-label">DOPEFORCHRIST COLLECTION · NAIROBI, KENYA</div>
         </section>
