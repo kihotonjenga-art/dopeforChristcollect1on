@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const categories = ["All", "Tees", "Hoodies", "Bottoms"];
 const whatsappNumber = "254794933970";
@@ -183,9 +183,21 @@ function App() {
   const [notice, setNotice] = useState("");
   const [flippedProducts, setFlippedProducts] = useState({});
   const [dailyVerse, setDailyVerse] = useState(getVerseForToday);
-  const [heroSpinPaused, setHeroSpinPaused] = useState(false);
+  const [heroVideoPaused, setHeroVideoPaused] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
+  const heroVideoRef = useRef(null);
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailImage, setDetailImage] = useState("");
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pauseForReducedMotion = (event) => {
+      if (event.matches) heroVideoRef.current?.pause();
+    };
+    motionPreference.addEventListener("change", pauseForReducedMotion);
+    return () => motionPreference.removeEventListener("change", pauseForReducedMotion);
+  }, []);
 
   useEffect(() => {
     try {
@@ -377,37 +389,38 @@ function App() {
             <div className="hero-note"><span className="note-star">✳</span><span>Made for purpose.<br />Worn with conviction.</span></div>
           </div>
           <div className="hero-image-wrap">
-            <div className="hero-spin-scene" role="img" aria-label="Milele graphic tee, rotating front and back views">
-              <div className={`hero-spin-shirt${heroSpinPaused ? " is-paused" : ""}`}>
-                <div className="hero-spin-face">
-                  <OptimizedProductImage
-                    className="hero-spin-image"
-                    src="/products/milele-graphic-tee-front.jpeg"
-                    alt=""
-                    loading="eager"
-                  />
-                </div>
-                <div className="hero-spin-face hero-spin-back" aria-hidden="true">
-                  <OptimizedProductImage
-                    className="hero-spin-image"
-                    src="/products/milele-graphic-tee-back.jpeg"
-                    alt=""
-                    loading="eager"
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="hero-image-tag"><span>FRONT + BACK VIEWS</span><strong>MILELE GRAPHIC TEE</strong></div>
+            <video
+              ref={heroVideoRef}
+              className="hero-video"
+              src="/products/collection-preview.mp4"
+              autoPlay={!heroVideoPaused}
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster="/products/maono-graphic-tee-front.jpeg"
+              aria-label="DopeForChrist Collection product video"
+              onPlay={() => setHeroVideoPaused(false)}
+              onPause={() => setHeroVideoPaused(true)}
+            />
             <button
-              className="hero-spin-toggle"
+              className="hero-video-toggle"
               type="button"
-              aria-label={heroSpinPaused ? "Resume t-shirt rotation" : "Pause t-shirt rotation"}
-              aria-pressed={heroSpinPaused}
-              onClick={() => setHeroSpinPaused((paused) => !paused)}
+              aria-label={heroVideoPaused ? "Resume collection video" : "Pause collection video"}
+              aria-pressed={heroVideoPaused}
+              onClick={() => {
+                const video = heroVideoRef.current;
+                if (video?.paused) {
+                  video.play().catch((error) => {
+                    console.error("Unable to resume collection video playback.", error);
+                  });
+                } else {
+                  video?.pause();
+                }
+              }}
             >
-              {heroSpinPaused ? "Resume rotation" : "Pause rotation"}
+              {heroVideoPaused ? "Resume video" : "Pause video"}
             </button>
-            <div className="hero-index">FRONT <span className="hero-index-rule" /> BACK</div>
           </div>
           <div className="hero-side-label">DOPEFORCHRIST COLLECTION · NAIROBI, KENYA</div>
         </section>
