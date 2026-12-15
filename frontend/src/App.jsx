@@ -187,13 +187,21 @@ function App() {
     () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   );
   const heroVideoRef = useRef(null);
+  const heroVideoPlaysRef = useRef(0);
+  const [showHeroTee, setShowHeroTee] = useState(false);
+  const [heroShirtPaused, setHeroShirtPaused] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
   const [detailProduct, setDetailProduct] = useState(null);
   const [detailImage, setDetailImage] = useState("");
 
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pauseForReducedMotion = (event) => {
-      if (event.matches) heroVideoRef.current?.pause();
+      if (event.matches) {
+        heroVideoRef.current?.pause();
+        setHeroShirtPaused(true);
+      }
     };
     motionPreference.addEventListener("change", pauseForReducedMotion);
     return () => motionPreference.removeEventListener("change", pauseForReducedMotion);
@@ -389,26 +397,77 @@ function App() {
             <div className="hero-note"><span className="note-star">✳</span><span>Made for purpose.<br />Worn with conviction.</span></div>
           </div>
           <div className="hero-image-wrap">
-            <video
-              ref={heroVideoRef}
-              className="hero-video"
-              src="/products/collection-preview.mp4"
-              autoPlay={!heroVideoPaused}
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              poster="/products/maono-graphic-tee-front.jpeg"
-              aria-label="DopeForChrist Collection product video"
-              onPlay={() => setHeroVideoPaused(false)}
-              onPause={() => setHeroVideoPaused(true)}
-            />
+            {showHeroTee ? (
+              <>
+                <div className="hero-spin-scene" role="img" aria-label="Milele graphic tee, rotating front and back views">
+                  <div className={`hero-spin-shirt${heroShirtPaused ? " is-paused" : ""}`}>
+                    <div className="hero-spin-face">
+                      <OptimizedProductImage
+                        className="hero-spin-image"
+                        src="/products/milele-graphic-tee-front.jpeg"
+                        alt=""
+                        loading="eager"
+                      />
+                    </div>
+                    <div className="hero-spin-face hero-spin-back" aria-hidden="true">
+                      <OptimizedProductImage
+                        className="hero-spin-image"
+                        src="/products/milele-graphic-tee-back.jpeg"
+                        alt=""
+                        loading="eager"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="hero-image-tag"><span>FRONT + BACK VIEWS</span><strong>MILELE GRAPHIC TEE</strong></div>
+                <div className="hero-index">FRONT <span className="hero-index-rule" /> BACK</div>
+              </>
+            ) : (
+              <video
+                ref={heroVideoRef}
+                className="hero-video"
+                src="/products/collection-preview.mp4"
+                autoPlay={!heroVideoPaused}
+                muted
+                playsInline
+                preload="metadata"
+                poster="/products/maono-graphic-tee-front.jpeg"
+                aria-label="DopeForChrist Collection product video"
+                onPlay={() => setHeroVideoPaused(false)}
+                onPause={() => setHeroVideoPaused(true)}
+                onEnded={() => {
+                  const video = heroVideoRef.current;
+                  if (!video) return;
+                  heroVideoPlaysRef.current += 1;
+                  if (heroVideoPlaysRef.current >= 2) {
+                    setShowHeroTee(true);
+                    return;
+                  }
+                  video.currentTime = 0;
+                  video.play().then(
+                    () => setHeroVideoPaused(false),
+                    (error) => {
+                      console.error("Unable to replay collection video.", error);
+                      setHeroVideoPaused(true);
+                    }
+                  );
+                }}
+              />
+            )}
             <button
-              className="hero-video-toggle"
+              className={`hero-media-toggle${showHeroTee ? " hero-shirt-toggle" : ""}`}
               type="button"
-              aria-label={heroVideoPaused ? "Resume collection video" : "Pause collection video"}
-              aria-pressed={heroVideoPaused}
+              aria-label={
+                showHeroTee
+                  ? heroShirtPaused ? "Resume t-shirt rotation" : "Pause t-shirt rotation"
+                  : heroVideoPaused ? "Resume collection video" : "Pause collection video"
+              }
+              aria-pressed={showHeroTee ? heroShirtPaused : heroVideoPaused}
               onClick={() => {
+                if (showHeroTee) {
+                  setHeroShirtPaused((paused) => !paused);
+                  return;
+                }
                 const video = heroVideoRef.current;
                 if (video?.paused) {
                   video.play().catch((error) => {
@@ -419,7 +478,9 @@ function App() {
                 }
               }}
             >
-              {heroVideoPaused ? "Resume video" : "Pause video"}
+              {showHeroTee
+                ? heroShirtPaused ? "Resume rotation" : "Pause rotation"
+                : heroVideoPaused ? "Resume video" : "Pause video"}
             </button>
           </div>
           <div className="hero-side-label">DOPEFORCHRIST COLLECTION · NAIROBI, KENYA</div>
