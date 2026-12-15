@@ -151,19 +151,76 @@ function formatSize(size) {
   return `${sizeLabels[size] || size} (${size})`;
 }
 
+function OptimizedProductImage({ src, alt, className, loading = "lazy" }) {
+  const optimizedSrc = src
+    .replace(/^\/products\//, "/products/optimized/")
+    .replace(/\.jpe?g$/i, ".webp");
+  return (
+    <picture className="responsive-product-image">
+      <source srcSet={optimizedSrc} type="image/webp" />
+      <img className={className} src={src} alt={alt} loading={loading} decoding="async" />
+    </picture>
+  );
+}
+
 function App() {
   const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState("All");
-  const [cart, setCart] = useState({});
+  const [cart, setCart] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const savedCart = window.localStorage.getItem("dfc-cart");
+      return savedCart ? JSON.parse(savedCart) : {};
+    } catch {
+      return {};
+    }
+  });
   const [selectedSizes, setSelectedSizes] = useState({});
   const [pickupPoint, setPickupPoint] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [usingPreview, setUsingPreview] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [flippedProducts, setFlippedProducts] = useState({});
   const [dailyVerse, setDailyVerse] = useState(getVerseForToday);
+  const [detailProduct, setDetailProduct] = useState(null);
+  const [detailImage, setDetailImage] = useState("");
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("dfc-cart", JSON.stringify(cart));
+    } catch {
+      // The bag remains usable when browser storage is unavailable.
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    if (!detailProduct) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setDetailProduct(null);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [detailProduct]);
+
+  useEffect(() => {
+    if (!cartOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setCartOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [cartOpen]);
 
   useEffect(() => {
     const now = new Date();
@@ -188,7 +245,6 @@ function App() {
       .catch(() => {
         if (active) {
           setProducts(previewProducts);
-          setUsingPreview(true);
         }
       })
       .finally(() => {
@@ -243,6 +299,11 @@ function App() {
     setFlippedProducts((flipped) => ({ ...flipped, [productId]: !flipped[productId] }));
   }
 
+  function openProductDetails(product) {
+    setDetailProduct(product);
+    setDetailImage(product.image);
+  }
+
   function changeQuantity(cartItemKey, amount) {
     setCart((items) => {
       const quantity = (items[cartItemKey] || 0) + amount;
@@ -282,7 +343,7 @@ function App() {
       <div className="announcement">
         <span>Faith in every thread</span>
         <span className="announcement-separator">✳</span>
-        <span>Free delivery on orders over KES 5,000</span>
+        <span>Nationwide delivery via Pickup Mtaani</span>
       </div>
       <header className="site-header">
         <a className="wordmark" href="#home" aria-label="DopeForChrist Collection home">
@@ -291,6 +352,7 @@ function App() {
         </a>
         <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
           <a href="#collection" onClick={closeMenu}>Shop</a>
+          <a href="#delivery" onClick={closeMenu}>Delivery & support</a>
           <a href="#story" onClick={closeMenu}>Our story</a>
           <a href="#values" onClick={closeMenu}>Our values</a>
         </nav>
@@ -314,7 +376,7 @@ function App() {
             <div className="hero-note"><span className="note-star">✳</span><span>Made for purpose.<br />Worn with conviction.</span></div>
           </div>
           <div className="hero-image-wrap">
-            <img className="hero-image" src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=1500&q=90" alt="Streetwear collection in a warm studio setting" />
+            <img className="hero-image" src="/products/milele-graphic-tee-front.jpeg" alt="DopeForChrist Milele graphic tee" width="896" height="1200" decoding="async" />
             <div className="hero-image-tag"><span>THE NEW DROP</span><strong>WALK IN PURPOSE</strong></div>
             <div className="hero-index">01 <span /> 04</div>
           </div>
@@ -355,11 +417,13 @@ function App() {
                   <div className="product-photo-wrap">
                     <div className={`product-image-flip${flippedProducts[product.id] ? " is-flipped" : ""}`}>
                       <div className="product-flip-face product-flip-front" aria-hidden={Boolean(flippedProducts[product.id])}>
-                        <img className="product-photo" src={product.image} alt={product.image_alt} loading="lazy" />
+                        <button className="product-image-button" type="button" onClick={() => openProductDetails(product)} aria-label={`View details for ${product.name}`}>
+                          <OptimizedProductImage className="product-photo" src={product.image} alt={product.image_alt} />
+                        </button>
                       </div>
                       {product.back_image && (
                         <div className="product-flip-face product-flip-back" aria-hidden={!flippedProducts[product.id]}>
-                          <img className="product-photo" src={product.back_image} alt={product.back_image_alt || `Back view of ${product.name}`} loading="lazy" />
+                          <OptimizedProductImage className="product-photo" src={product.back_image} alt={product.back_image_alt || `Back view of ${product.name}`} />
                         </div>
                       )}
                     </div>
@@ -378,7 +442,7 @@ function App() {
                     <span className="product-number">0{index + 1}</span>
                   </div>
                   <div className="product-info">
-                    <div><p className="product-category">{product.category}</p><h3>{product.name}</h3></div>
+                    <div><p className="product-category">{product.category}</p><h3><button className="product-name-button" type="button" onClick={() => openProductDetails(product)}>{product.name}</button></h3></div>
                     {product.price != null && <p className="product-price">KES {product.price.toLocaleString("en-KE")}</p>}
                   </div>
                   {!product.coming_soon && (
@@ -404,12 +468,11 @@ function App() {
               ))}
             </div>
           ) : <div className="catalog-message">No pieces in this category just yet.</div>}
-          <div className="collection-footnote"><span>✳</span> {usingPreview ? "Preview catalog (API offline) · Demo images — replace with your actual front and back photos." : "Demo prices and photography — replace with your actual front and back product images."}</div>
         </section>
 
         <section className="story" id="story">
           <div className="story-image-wrap">
-            <img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=85" alt="Streetwear style with a confident, expressive look" loading="lazy" />
+            <img src="/products/milele-graphic-tee-back.jpeg" alt="DopeForChrist Mwana wa Yesu back print" width="896" height="1195" loading="lazy" decoding="async" />
             <span className="story-stamp">FAITH<br />OVER<br />FEAR <i>✳</i></span>
           </div>
           <div className="story-copy">
@@ -420,12 +483,127 @@ function App() {
             <div className="story-signoff">Made with faith in Nairobi, Kenya <span>✳</span></div>
           </div>
         </section>
+
+        <section className="customer-care section-shell" id="delivery">
+          <div className="customer-care-heading">
+            <p className="eyebrow"><span className="eyebrow-line" /> Here to help</p>
+            <h2>Shop with<br /><span>clarity.</span></h2>
+            <p>Have a question before ordering? Reach out and we’ll help you confirm the details.</p>
+          </div>
+          <div className="customer-care-grid">
+            <article className="customer-care-card">
+              <span className="customer-care-number">01</span>
+              <h3>Delivery & pickup</h3>
+              <p>We deliver nationwide via Pickup Mtaani. We’ll confirm the delivery fee and estimated timing with you on WhatsApp.</p>
+              <a href={pickupMtaaniAgentsUrl} target="_blank" rel="noopener noreferrer">Browse pickup points ↗</a>
+            </article>
+            <article className="customer-care-card">
+              <span className="customer-care-number">02</span>
+              <h3>Returns & exchanges</h3>
+              <p>Please message us before ordering to confirm whether a return or exchange is available for your item.</p>
+              <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hello DopeForChrist Collection, could you please share the return and exchange options before I order?")}`} target="_blank" rel="noreferrer">Ask us on WhatsApp ↗</a>
+            </article>
+            <article className="customer-care-card">
+              <span className="customer-care-number">03</span>
+              <h3>Talk to a person</h3>
+              <p>Ask us about sizing, current availability, or an order. We’re happy to help you choose with confidence.</p>
+              <div className="customer-care-contact">
+                <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">WhatsApp +254 794 933 970 ↗</a>
+                <a href="mailto:dopeforchrist@gmail.com">dopeforchrist@gmail.com</a>
+              </div>
+            </article>
+          </div>
+        </section>
       </main>
+
+      {detailProduct && (
+        <div className="product-modal-overlay" role="presentation" onClick={() => setDetailProduct(null)}>
+          <section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-detail-title" onClick={(event) => event.stopPropagation()}>
+            <button className="product-modal-close" type="button" onClick={() => setDetailProduct(null)} aria-label="Close product details">
+              <Icon name="close" />
+            </button>
+            <div className="product-detail-gallery">
+              <img src={detailImage} alt={detailProduct.image_alt} />
+              {(detailProduct.image || detailProduct.back_image) && (
+                <div className="product-detail-thumbnails" aria-label="Choose product view">
+                  {[detailProduct.image, detailProduct.back_image].filter(Boolean).map((image, index) => (
+                    <button
+                      key={image}
+                      className={detailImage === image ? "active" : ""}
+                      type="button"
+                      onClick={() => setDetailImage(image)}
+                      aria-label={`View ${index === 0 ? "front" : "back"} of ${detailProduct.name}`}
+                    >
+                      <img src={image} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="product-detail-copy">
+              <p className="product-category">{detailProduct.category}</p>
+              <h2 id="product-detail-title">{detailProduct.name}</h2>
+              {detailProduct.price != null ? (
+                <p className="product-detail-price">KES {detailProduct.price.toLocaleString("en-KE")}</p>
+              ) : (
+                <p className="product-detail-price">Coming soon</p>
+              )}
+              <p className="product-detail-description">
+                A faith-forward DopeForChrist piece made to carry a message wherever you go.
+              </p>
+              {!detailProduct.coming_soon ? (
+                <>
+                  <div className="product-detail-size">
+                    <div className="product-detail-size-heading">
+                      <span>Select size</span>
+                      <a
+                        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello DopeForChrist Collection, can you advise me on sizing and availability for the ${detailProduct.name}?`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Ask about sizing
+                      </a>
+                    </div>
+                    <div className="size-options" role="group" aria-label={`Sizes for ${detailProduct.name}`}>
+                      {(detailProduct.sizes?.length ? detailProduct.sizes : standardSizes).map((size) => (
+                        <button
+                          key={size}
+                          className={selectedSizes[detailProduct.id] === size ? "size-option selected" : "size-option"}
+                          type="button"
+                          aria-pressed={selectedSizes[detailProduct.id] === size}
+                          onClick={() => setSelectedSizes((selected) => ({ ...selected, [detailProduct.id]: size }))}
+                        >
+                          {size}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button className="button button-dark product-detail-add" type="button" onClick={() => addToBag(detailProduct)}>
+                    Add to bag <Icon name="bag" size={17} />
+                  </button>
+                </>
+              ) : (
+                <button className="button button-dark product-detail-add" type="button" disabled>
+                  Coming soon
+                </button>
+              )}
+              <div className="product-detail-meta">
+                <p><strong>Sizes</strong><span>{(detailProduct.sizes?.length ? detailProduct.sizes : standardSizes).join(", ")} · ask us to confirm availability</span></p>
+                <p><strong>Delivery</strong><span>Nationwide via Pickup Mtaani; fee and timing confirmed on WhatsApp</span></p>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       <footer className="site-footer">
         <a className="footer-brand" href="#home">DFC<span>®</span></a>
         <p>Faith in every thread. © 2026 DopeForChrist Collection</p>
-        <div className="footer-links"><a href="https://www.instagram.com/dopeforchristcollections/" target="_blank" rel="noreferrer">Instagram ↗</a></div>
+        <div className="footer-links">
+          <a href="https://www.instagram.com/dopeforchristcollections/" target="_blank" rel="noreferrer">Instagram ↗</a>
+          <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
+          <a href="mailto:dopeforchrist@gmail.com">Email ↗</a>
+        </div>
       </footer>
       {cartOpen && (
         <div className="cart-overlay" onClick={() => setCartOpen(false)}>
@@ -439,7 +617,7 @@ function App() {
                 <div className="cart-items">
                   {cartItems.map((item) => (
                     <article className="cart-item" key={item.cartKey}>
-                      <img src={item.image} alt={item.image_alt} />
+                      <OptimizedProductImage src={item.image} alt={item.image_alt} />
                       <div className="cart-item-details">
                         <p className="product-category">{item.category}</p>
                         <h3>{item.name}</h3>
@@ -457,7 +635,7 @@ function App() {
                 </div>
                 <div className="cart-summary">
                   <div><span>Subtotal</span><strong>KES {cartTotal.toLocaleString("en-KE")}</strong></div>
-                  <p>Delivery charges are confirmed via WhatsApp for now.</p>
+                  <p>We’ll confirm the delivery fee and estimated timing with you via WhatsApp.</p>
                   <div className="cart-pickup-selection">
                     <label htmlFor="pickup-mtaani-point">Pickup Mtaani collection point</label>
                     <a href={pickupMtaaniAgentsUrl} target="_blank" rel="noopener noreferrer">
